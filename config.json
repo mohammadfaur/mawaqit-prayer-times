@@ -1,0 +1,14 @@
+{
+  "name": "Mawaqit Prayer Times",
+  "version": "1.0.0",
+  "slug": "mawaqit_prayer_times",
+  "description": "Fetches daily prayer times from Mawaqit and updates Home Assistant sensor",
+  "startup": "once",
+  "boot": "auto",
+  "init": false,
+  "homeassistant_api": true,
+  "host_network": true,
+  "arch": ["amd64", "armv7", "aarch64"],
+  "options": {},
+  "schema": {}
+}

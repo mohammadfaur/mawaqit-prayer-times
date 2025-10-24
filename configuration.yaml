@@ -1,0 +1,18 @@
+sensor:
+  - platform: template
+    sensors:
+      fajr_time:
+        friendly_name: "Fajr Time"
+        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'fajr') }}"
+      dhuhr_time:
+        friendly_name: "Dhuhr Time"
+        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'dhuhr') }}"
+      asr_time:
+        friendly_name: "Asr Time"
+        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'asr') }}"
+      maghrib_time:
+        friendly_name: "Maghrib Time"
+        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'maghrib') }}"
+      isha_time:
+        friendly_name: "Isha Time"
+        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'isha') }}"
