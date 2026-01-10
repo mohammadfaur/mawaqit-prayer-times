@@ -1,84 +1,167 @@
-# 🕌 Mawaqit Prayer Times Add-on for Home Assistant
+# 🕌 Mawaqit Prayer Times Add-on for Home Assistant (v1.0.0)
 
-A simple local Home Assistant add-on that fetches daily prayer times directly from **Mawaqit.net**, updates a Home Assistant sensor (`sensor.mawaqit_prayer_times`), and triggers prayer call automations automatically through MPD (Music Player Daemon) or any supported media player.
+A **modern, fully local Home Assistant add-on** that fetches daily prayer times directly from **Mawaqit.net**, updates sensors, and triggers prayer call automations automatically.
+
+This upgraded version includes **input helpers**, **active prayer tracking**, and a **beautiful custom Lovelace card**.
+
+---
+
+## 📦 Features
+
+* Fetches prayer times **daily from Mawaqit.net** (no API key required)
+* Updates a **central sensor**: `sensor.mawaqit_prayer_times`
+* Exposes **individual template sensors** for each prayer:
+
+  * `sensor.fajr_time`
+  * `sensor.dhuhr_time`
+  * `sensor.asr_time`
+  * `sensor.maghrib_time`
+  * `sensor.isha_time`
+* Uses **input_datetime helpers** for automation triggers → robust, timezone-aware
+* Tracks **active prayer** using `input_select.active_prayer` for automations and UI
+* Beautiful **custom Lovelace card** (`prayer-table-card.js`) with:
+
+  * RTL Arabic layout
+  * Frosted glass & glow effect
+  * Scroll-to-active prayer
+  * Color-coded, icon-enhanced rows
+* Works on multiple architectures: `amd64`, `armv7`, `aarch64`
+* Fully **local & lightweight** (Docker container with Python 3 & Requests)
 
 ---
 
 ## 📦 Installation
 
 1. Go to **Settings → Add-ons → Add-on Store**.
-2. Click the **⋮ (three dots)** in the top-right corner → **Repositories**.
-3. Add the local repository path (e.g., `/addons/mawaqit_prayer_times`).
-4. Click **Add** → find the add-on named **"Mawaqit Prayer Times"**.
-5. Click **Install** and then **Start** once installation completes.
+2. Click the **⋮ (three dots)** → **Repositories**.
+3. Add your local repository path, e.g., `/addons/mawaqit_prayer_times`.
+4. Click **Add** → find **Mawaqit Prayer Times**.
+5. Click **Install**, then **Start** once done.
 
 ---
 
 ## ⚙️ Configuration
 
-The add-on has **no user configuration** — just ensure the following:
+### 1️⃣ Set Mosque URL
 
-### 1. Set your mosque link
-
-Edit the `run.py` file and update the `URL` with your mosque’s Mawaqit page URL.
+Edit `run.py` and set your mosque’s Mawaqit page URL:
 
 ```python
 URL = "https://mawaqit.net/ar/YOUR-MOSQUE-PAGE"
 ```
 
-### 2. Add your Home Assistant Long-Lived Token
+### 2️⃣ Add Home Assistant Long-Lived Token
 
-In the same file, replace the placeholder line:
+Replace placeholder with your token:
 
 ```python
-HASS_TOKEN = "#####Profile >> Security >> Create token########"
+HASS_TOKEN = "YOUR_LONG_LIVED_TOKEN"
 ```
 
-with your actual **Home Assistant long-lived access token**.
-
-> 🧩 You can create one in: **Profile → Long-Lived Access Tokens → Create Token**
+> Create one in **Profile → Long-Lived Access Tokens → Create Token**
 
 ---
 
-## 🧠 How It Works
+## 🕹 Home Assistant Setup
 
-- Every day at **00:01**, the add-on fetches new times from Mawaqit.
-- It updates `sensor.mawaqit_prayer_times` in Home Assistant.
-- Each prayer time is exposed via individual template sensors:
-  - `sensor.fajr_time`
-  - `sensor.dhuhr_time`
-  - `sensor.asr_time`
-  - `sensor.maghrib_time`
-  - `sensor.isha_time`
-- Automations trigger when the system time matches a prayer time, and start playback for that prayer via **MPD**.
+### 1️⃣ Input Helpers
+
+Defined in `configuration.yaml`:
+
+```yaml
+input_select:
+  active_prayer:
+    name: Active Prayer
+    options:
+      - Fajr
+      - Dhuhr
+      - Asr
+      - Maghrib
+      - Isha
+      - None
+
+input_datetime:
+  fajr_time_helper:
+    name: 'Fajr Helper'
+    has_date: false
+    has_time: true
+    initial: '06:00:00'
+  dhuhr_time_helper:
+    name: 'Dhuhr Helper'
+    has_date: false
+    has_time: true
+    initial: '12:00:00'
+  asr_time_helper:
+    name: 'Asr Helper'
+    has_date: false
+    has_time: true
+    initial: '15:00:00'
+  maghrib_time_helper:
+    name: 'Maghrib Helper'
+    has_date: false
+    has_time: true
+    initial: '17:00:00'
+  isha_time_helper:
+    name: 'Isha Helper'
+    has_date: false
+    has_time: true
+    initial: '19:00:00'
+```
+
+### 2️⃣ Template Sensors
+
+Include `template.yaml`:
+
+```yaml
+template: !include template.yaml
+```
+
+These create individual sensors for each prayer, timezone-aware and ready for automations.
 
 ---
 
-## 🕰️ Example Automations
+## ⚡ Automations
 
-Defined in `automations.yaml`, each prayer triggers audio playback via `media_player.music_player_daemon`.
+Defined in `automations.yaml`.
 
-Example (for Fajr):
+* Trigger at **input_datetime helpers**
+* Set **volume**, **media source**, and **active prayer**
+* Fajr clears after **1h20m**, Isha resets at midnight
+
+Example (Fajr):
 
 ```yaml
 - alias: Fajr Prayer
   trigger:
-    - platform: template
-      value_template: "{{ now().strftime('%H:%M') == states('sensor.fajr_time') }}"
+    - platform: time
+      at: input_datetime.fajr_time_helper
   action:
     - service: media_player.volume_set
-      data:
+      target:
         entity_id: media_player.music_player_daemon
+      data:
         volume_level: 0.4
     - service: media_player.select_source
-      data:
+      target:
         entity_id: media_player.music_player_daemon
+      data:
         source: Fajr
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.active_prayer
+      data:
+        option: Fajr
+    - delay:
+        hours: 1
+        minutes: 20
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.active_prayer
+      data:
+        option: None
 ```
 
----
-
-## 🔁 Daily Update Automation
+Daily update automation:
 
 ```yaml
 - alias: Update Prayer Times Daily
@@ -91,58 +174,87 @@ Example (for Fajr):
     - service: hassio.addon_start
       data:
         addon: local_mawaqit_prayer_times
+    - delay: 00:00:10
+    - service: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.fajr_time_helper
+      data:
+        time: '{{ states(''sensor.fajr_time'') }}:00'
+    # Repeat for other prayers
 ```
 
 ---
 
-## 🧩 configuration.yaml
+## 💻 Lovelace UI — Custom Card
+
+### 1️⃣ Add Resources
+
+Go to **Settings → Lovelace → Resources** and add:
+
+```
+/local/prayer-table-card.js
+type: module
+```
+
+### 2️⃣ Add Card to Dashboard
 
 ```yaml
-sensor:
-  - platform: template
-    sensors:
-      fajr_time:
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'fajr') }}"
-      dhuhr_time:
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'dhuhr') }}"
-      asr_time:
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'asr') }}"
-      maghrib_time:
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'maghrib') }}"
-      isha_time:
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'isha') }}"
+type: custom:prayer-table-card
 ```
+
+* Displays **all prayers**
+* Highlights **active prayer**
+* Scrolls automatically
+* RTL & visually polished
+
+> Place the JS file under `www/prayer-table-card.js` in Home Assistant.
 
 ---
 
-## 🧾 Files Included
+## 🧠 How It Works
 
-| File                 | Description                                    |
-| -------------------- | ---------------------------------------------- |
-| `run.py`             | Main script fetching and updating prayer times |
-| `Dockerfile`         | Defines container environment for the add-on   |
-| `config.json`        | Home Assistant add-on manifest                 |
-| `automations.yaml`   | Example automations for each prayer            |
-| `configuration.yaml` | Template sensors to expose prayer times        |
+* **Daily at 00:01** (or HA start) → add-on fetches prayer times.
+* Updates `sensor.mawaqit_prayer_times`.
+* **Input_datetime helpers** are updated for automation triggers.
+* **Active prayer** is tracked via `input_select.active_prayer`.
+* Media is triggered via **MPD** (or any HA media player).
+* Lovelace card highlights the current prayer in real-time.
+
+---
+
+## 🗂 Files Included
+
+| File                   | Description                                      |
+| ---------------------- | ------------------------------------------------ |
+| `run.py`               | Fetches and updates prayer times                 |
+| `Dockerfile`           | Container environment for add-on                 |
+| `config.json`          | Home Assistant add-on manifest                   |
+| `automations.yaml`     | Example automations for prayers                  |
+| `configuration.yaml`   | Input helpers (`input_datetime`, `input_select`) |
+| `template.yaml`        | Template sensors for each prayer                 |
+| `prayer-table-card.js` | Custom Lovelace card                             |
 
 ---
 
 ## ✅ Tested Environment
 
-- Home Assistant OS 15.2
-- Python 3.11 (inside add-on container)
-- Local MPD music player integration
+* Home Assistant OS 15.2
+* Python 3.11 (inside add-on container)
+* Local MPD music player integration
+* Tested on AMD64 and ARM devices
 
 ---
 
 ## 💡 Notes
 
-- The add-on **runs locally** and does **not** require an API key.
-- You can manually trigger updates from Developer Tools → Services → `hassio.addon_start`.
+* **Fully local** — no Mawaqit API key needed.
+* Can manually trigger updates via **Developer Tools → Services → ****hassio.addon_start**
+* Volume and media source are configurable per prayer in automations.
+* Active prayer tracking allows UI card to highlight the current prayer dynamically.
 
 ---
 
 ## 🕋 Credits
 
-- **Data Source:** [Mawaqit.net](https://mawaqit.net)
-- **Integration by:** Mohammad Faur & GPT
+* **Data Source:** [Mawaqit.net](https://mawaqit.net)
+* **Integration & UI:** Mohammad Faur & GPT
