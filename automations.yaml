@@ -1,12 +1,9 @@
 - id: '1760210221315'
   alias: Fajr Prayer
   description: ''
-  trigger:
-  - platform: template
-    value_template: '{{ now().strftime(''%H:%M'') == states(''sensor.fajr_time'')
-      }}
-
-      '
+  triggers:
+  - trigger: time
+    at: input_datetime.fajr_time_helper
   conditions: []
   actions:
   - data:
@@ -21,16 +18,30 @@
       entity_id:
       - media_player.music_player_daemon
     action: media_player.select_source
+  - action: input_select.select_option
+    metadata: {}
+    target:
+      entity_id: input_select.active_prayer
+    data:
+      option: Fajr
+  - delay:
+      hours: 1
+      minutes: 20
+      seconds: 0
+      milliseconds: 0
+  - action: input_select.select_option
+    metadata: {}
+    target:
+      entity_id: input_select.active_prayer
+    data:
+      option: None
   mode: single
 - id: '1760210221316'
   alias: Duhr Prayer
   description: ''
-  trigger:
-  - platform: template
-    value_template: '{{ now().strftime(''%H:%M'') == states(''sensor.dhuhr_time'')
-      }}
-
-      '
+  triggers:
+  - trigger: time
+    at: input_datetime.dhuhr_time_helper
   conditions: []
   actions:
   - data:
@@ -45,15 +56,19 @@
       entity_id:
       - media_player.music_player_daemon
     action: media_player.select_source
+  - action: input_select.select_option
+    metadata: {}
+    target:
+      entity_id: input_select.active_prayer
+    data:
+      option: Dhuhr
   mode: single
 - id: '1760210221317'
   alias: Asr Prayer
   description: ''
-  trigger:
-  - platform: template
-    value_template: '{{ now().strftime(''%H:%M'') == states(''sensor.asr_time'') }}
-
-      '
+  triggers:
+  - trigger: time
+    at: input_datetime.asr_time_helper
   conditions: []
   actions:
   - data:
@@ -68,16 +83,19 @@
       entity_id:
       - media_player.music_player_daemon
     action: media_player.select_source
+  - action: input_select.select_option
+    metadata: {}
+    target:
+      entity_id: input_select.active_prayer
+    data:
+      option: Asr
   mode: single
 - id: '1760210221318'
   alias: Maghrib Prayer
   description: ''
-  trigger:
-  - platform: template
-    value_template: '{{ now().strftime(''%H:%M'') == states(''sensor.maghrib_time'')
-      }}
-
-      '
+  triggers:
+  - trigger: time
+    at: input_datetime.maghrib_time_helper
   conditions: []
   actions:
   - data:
@@ -91,30 +109,53 @@
       entity_id: media_player.music_player_daemon
     data:
       source: Maghrib
+  - action: input_select.select_option
+    metadata: {}
+    target:
+      entity_id: input_select.active_prayer
+    data:
+      option: Maghrib
   mode: single
 - id: '1760210221319'
   alias: Isha Prayer
   description: ''
-  trigger:
-  - platform: template
-    value_template: '{{ now().strftime(''%H:%M'') == states(''sensor.isha_time'')
-      }}
-
-      '
+  triggers:
+  - trigger: time
+    at: input_datetime.isha_time_helper
+  - trigger: time
+    at: 00:00:00
   conditions: []
   actions:
-  - data:
-      volume_level: 0.6
-    target:
-      entity_id:
-      - media_player.music_player_daemon
-    action: media_player.volume_set
-  - data:
-      source: Isha
-    target:
-      entity_id:
-      - media_player.music_player_daemon
-    action: media_player.select_source
+  - if:
+    - condition: time
+      before: '23:59:00'
+      after: '17:00:00'
+    then:
+    - data:
+        volume_level: 0.6
+      target:
+        entity_id:
+        - media_player.music_player_daemon
+      action: media_player.volume_set
+    - data:
+        source: Isha
+      target:
+        entity_id:
+        - media_player.music_player_daemon
+      action: media_player.select_source
+    - action: input_select.select_option
+      metadata: {}
+      target:
+        entity_id: input_select.active_prayer
+      data:
+        option: Isha
+    else:
+    - action: input_select.select_option
+      metadata: {}
+      target:
+        entity_id: input_select.active_prayer
+      data:
+        option: None
   mode: single
 - id: '1760210261217'
   alias: Update Prayer Times Daily
@@ -129,4 +170,34 @@
   - action: hassio.addon_start
     data:
       addon: local_mawaqit_prayer_times
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 10
+      milliseconds: 0
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.fajr_time_helper
+    data:
+      time: '{{ states(''sensor.fajr_time'') }}:00'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.dhuhr_time_helper
+    data:
+      time: '{{ states(''sensor.dhuhr_time'') }}:00'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.asr_time_helper
+    data:
+      time: '{{ states(''sensor.asr_time'') }}:00'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.maghrib_time_helper
+    data:
+      time: '{{ states(''sensor.maghrib_time'') }}:00'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.isha_time_helper
+    data:
+      time: '{{ states(''sensor.isha_time'') }}:00'
   mode: single
