@@ -1,0 +1,46 @@
+sensor:
+  - name: Fajr Time
+    unique_id: fajr_time
+    state: >-
+      {{ state_attr('sensor.mawaqit_prayer_times', 'fajr') }}
+    attributes:
+      time_and_date: >
+        {% set t1 = state_attr('sensor.mawaqit_prayer_times', 'fajr') %}
+        {{ today_at(t1).astimezone(now().astimezone().tzinfo) }}
+    icon: mdi:weather-sunset-up
+  - name: Dhuhr Time
+    unique_id: dhuhr_time
+    state: >-
+      {{ state_attr('sensor.mawaqit_prayer_times', 'dhuhr') }}
+    attributes:
+      time_and_date: >
+        {% set t1 = state_attr('sensor.mawaqit_prayer_times', 'dhuhr') %}
+        {{ today_at(t1).astimezone(now().astimezone().tzinfo) }}
+    icon: mdi:sun-wireless
+  - name: Asr Time
+    unique_id: asr_time
+    state: >-
+      {{ state_attr('sensor.mawaqit_prayer_times', 'asr') }}
+    attributes:
+      time_and_date: >
+        {% set t1 = state_attr('sensor.mawaqit_prayer_times', 'asr') %}
+        {{ today_at(t1).astimezone(now().astimezone().tzinfo) }}
+    icon: mdi:weather-sunny
+  - name: Maghrib Time
+    unique_id: maghrib_time
+    state: >-
+      {{ state_attr('sensor.mawaqit_prayer_times', 'maghrib') }}
+    attributes:
+      time_and_date: >
+        {% set t1 = state_attr('sensor.mawaqit_prayer_times', 'maghrib') %}
+        {{ today_at(t1).astimezone(now().astimezone().tzinfo) }}
+    icon: mdi:weather-sunset-down
+  - name: Isha Time
+    unique_id: isha_time
+    state: >-
+      {{ state_attr('sensor.mawaqit_prayer_times', 'isha') }}
+    attributes:
+      time_and_date: >
+        {% set t1 = state_attr('sensor.mawaqit_prayer_times', 'isha') %}
+        {{ today_at(t1).astimezone(now().astimezone().tzinfo) }}
+    icon: mdi:weather-night
