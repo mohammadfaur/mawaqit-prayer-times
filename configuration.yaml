@@ -1,18 +1,40 @@
-sensor:
-  - platform: template
-    sensors:
-      fajr_time:
-        friendly_name: "Fajr Time"
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'fajr') }}"
-      dhuhr_time:
-        friendly_name: "Dhuhr Time"
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'dhuhr') }}"
-      asr_time:
-        friendly_name: "Asr Time"
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'asr') }}"
-      maghrib_time:
-        friendly_name: "Maghrib Time"
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'maghrib') }}"
-      isha_time:
-        friendly_name: "Isha Time"
-        value_template: "{{ state_attr('sensor.mawaqit_prayer_times', 'isha') }}"
+template: !include template.yaml
+
+
+input_select:
+  active_prayer:
+    name: Active Prayer
+    options:
+      - Fajr
+      - Dhuhr
+      - Asr
+      - Maghrib
+      - Isha
+      - None
+
+input_datetime:
+  fajr_time_helper:
+    name: 'Fajr Helper'
+    has_date: false
+    has_time: true
+    initial: '06:00:00'
+  dhuhr_time_helper:
+    name: 'Dhuhr Helper'
+    has_date: false
+    has_time: true
+    initial: '12:00:00'
+  asr_time_helper:
+    name: 'Asr Helper'
+    has_date: false
+    has_time: true
+    initial: '15:00:00'
+  maghrib_time_helper:
+    name: 'Maghreb Helper'
+    has_date: false
+    has_time: true
+    initial: '17:00:00'
+  isha_time_helper:
+    name: 'Isha Helper'
+    has_date: false
+    has_time: true
+    initial: '19:00:00'
